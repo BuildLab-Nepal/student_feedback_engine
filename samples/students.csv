@@ -1,0 +1,4 @@
+name,email,password,semester,section
+Sample Student One,student1@example.edu,sample-only-1,Semester 3,A1
+Sample Student Two,student2@example.edu,sample-only-2,Semester 3,A2
+Sample Student Three,student3@example.edu,sample-only-3,Semester 5,B1

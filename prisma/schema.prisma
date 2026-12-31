@@ -1,0 +1,215 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum StudentStatus {
+  ACTIVE
+  INACTIVE
+  DROPPED
+}
+
+enum QuestionType {
+  yesno
+  likert
+  rating
+  text
+}
+
+model User {
+  id String @id @default(cuid())
+  name String
+  email String @unique
+  passwordHash String
+  role String @default("admin")
+  active Boolean @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@map("users")
+}
+
+model Batch {
+  id String @id @default(cuid())
+  name String @unique
+  semesters Semester[]
+  @@map("batches")
+}
+
+model Semester {
+  id String @id @default(cuid())
+  key String @unique
+  name String
+  batchId String?
+  batch Batch? @relation(fields: [batchId], references: [id])
+  academicYear String
+  moduleName String @default("")
+  moduleCode String @default("")
+  isOpen Boolean @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  sections Section[]
+  students Student[]
+  assignments TeachingAssignment[]
+  submissions FeedbackSubmission[]
+  rounds FeedbackRound[]
+  @@unique([batchId, name])
+  @@map("semesters")
+}
+
+model Section {
+  id String @id @default(cuid())
+  semesterId String
+  name String
+  semester Semester @relation(fields: [semesterId], references: [id], onDelete: Cascade)
+  students Student[]
+  assignments TeachingAssignment[]
+  submissions FeedbackSubmission[]
+  @@unique([semesterId, name])
+  @@map("sections")
+}
+
+model Teacher {
+  id String @id @default(cuid())
+  name String @unique
+  photoUrl String?
+  staffId String? @unique
+  active Boolean @default(true)
+  assignments TeachingAssignment[]
+  @@map("teachers")
+}
+
+model Module {
+  id String @id @default(cuid())
+  name String
+  code String @default("")
+  assignments TeachingAssignment[]
+  @@unique([name, code])
+  @@map("modules")
+}
+
+model TeachingAssignment {
+  id String @id @default(cuid())
+  semesterId String
+  sectionId String
+  moduleId String
+  teacherId String
+  retired Boolean @default(false)
+  lecture Boolean @default(false)
+  tutorial Boolean @default(false)
+  practical Boolean @default(false)
+  semester Semester @relation(fields: [semesterId], references: [id], onDelete: Cascade)
+  section Section @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  module Module @relation(fields: [moduleId], references: [id])
+  teacher Teacher @relation(fields: [teacherId], references: [id])
+  submissions FeedbackSubmission[]
+  roundAssignments FeedbackRoundAssignment[]
+  @@index([semesterId, sectionId, teacherId])
+  @@index([semesterId, sectionId, moduleId])
+  @@map("teaching_assignments")
+}
+
+model Student {
+  id String @id @default(cuid())
+  name String
+  email String @unique
+  passwordHash String
+  semesterId String
+  sectionId String
+  status StudentStatus @default(ACTIVE)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  semester Semester @relation(fields: [semesterId], references: [id])
+  section Section @relation(fields: [sectionId], references: [id])
+  submissions FeedbackSubmission[]
+  @@index([semesterId, sectionId, status])
+  @@map("students")
+}
+
+model FeedbackQuestion {
+  id String @id @default(cuid())
+  category String
+  questionText String
+  formVersion Int
+  displayOrder Int
+  type QuestionType
+  maxMarks Int
+  required Boolean @default(true)
+  active Boolean @default(true)
+  answers FeedbackAnswer[]
+  @@unique([formVersion, displayOrder])
+  @@map("feedback_questions")
+}
+
+model FeedbackSubmission {
+  id String @id @default(cuid())
+  studentId String
+  assignmentId String
+  roundId String
+  semesterId String
+  sectionId String
+  formVersion Int
+  submittedAt DateTime @default(now())
+  student Student @relation(fields: [studentId], references: [id])
+  assignment TeachingAssignment @relation(fields: [assignmentId], references: [id], onDelete: Restrict)
+  semester Semester @relation(fields: [semesterId], references: [id])
+  section Section @relation(fields: [sectionId], references: [id])
+  answers FeedbackAnswer[]
+  round FeedbackRound @relation(fields: [roundId], references: [id], onDelete: Restrict)
+  @@unique([studentId, roundId, assignmentId])
+  @@index([roundId, assignmentId])
+  @@index([studentId, semesterId])
+  @@index([semesterId, sectionId, assignmentId])
+  @@map("feedback_submissions")
+}
+
+model FeedbackAnswer {
+  id String @id @default(cuid())
+  submissionId String
+  questionId String
+  rating Int
+  comment String?
+  submission FeedbackSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  question FeedbackQuestion @relation(fields: [questionId], references: [id])
+  @@unique([submissionId, questionId])
+  @@index([questionId])
+  @@map("feedback_answers")
+}
+
+enum FeedbackRoundStatus {
+  DRAFT
+  OPEN
+  CLOSED
+}
+
+model FeedbackRound {
+  id String @id @default(cuid())
+  semesterId String
+  number Int
+  status FeedbackRoundStatus @default(DRAFT)
+  scheduledStartAt DateTime?
+  scheduledEndAt DateTime?
+  openedAt DateTime?
+  closedAt DateTime?
+  eligibilityReconstructed Boolean @default(false)
+  semester Semester @relation(fields: [semesterId], references: [id], onDelete: Cascade)
+  submissions FeedbackSubmission[]
+  assignments FeedbackRoundAssignment[]
+  @@unique([semesterId, number])
+  @@index([status, scheduledStartAt])
+  @@index([status, scheduledEndAt])
+  @@map("feedback_rounds")
+}
+
+model FeedbackRoundAssignment {
+  roundId String
+  assignmentId String
+  studentIds String[]
+  round FeedbackRound @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  assignment TeachingAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  @@id([roundId, assignmentId])
+  @@map("feedback_round_assignments")
+}

@@ -1,0 +1,17 @@
+node_modules
+.next
+.git
+.env
+.env.*
+npm-debug.log*
+.DS_Store
+tmp
+
+# Student files contain personal data and passwords. Only the blank template is shared.
+**/*.csv
+!**/student_import_template.csv
+!public/teaching-assignment-template.csv
+
+*.xlsx
+!samples/teaching_assignments.xlsx
+public/uploads

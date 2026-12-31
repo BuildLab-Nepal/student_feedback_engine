@@ -1,0 +1,26 @@
+node_modules
+.next
+out
+/outputs/
+.bootstrap-state
+.env
+.env.*
+!.env.example
+.DS_Store
+tmp
+*.tsbuildinfo
+/src/generated/prisma
+/public/uploads/
+
+# Rosters, workbooks and database dumps can hold personal data and passwords.
+# Only blank templates and fictional samples are shared.
+*.csv
+*.xlsx
+*.xls
+*.pdf
+*.dump
+*.sql.gz
+!/public/student_import_template.csv
+!/public/teaching-assignment-template.csv
+!/samples/students.csv
+!/samples/teaching_assignments.xlsx
